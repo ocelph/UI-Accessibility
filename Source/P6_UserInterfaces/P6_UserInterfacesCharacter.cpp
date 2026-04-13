@@ -11,6 +11,7 @@
 #include "GameFramework/Controller.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "InGameUI.h"
 #include "InputActionValue.h"
 #include "P6_UserInterfaces.h"
 
@@ -144,44 +145,64 @@ void AP6_UserInterfacesCharacter::DoJumpEnd()
 
 void AP6_UserInterfacesCharacter::Punch()
 {
-	TArray<FHitResult> HitResults;
-	const FVector Start = GetActorLocation();
-	const FVector End = Start + GetActorForwardVector() * PunchDistance;
-	const FCollisionShape CubeShape = FCollisionShape::MakeBox(FVector(PunchDistance));
-	const bool bSweep = GetWorld()->SweepMultiByChannel(HitResults, End, End, GetActorQuat(), 
-		ECC_WorldDynamic, CubeShape);
-
-	TArray<AActor*> HitThisPunch;
-
-	for (FHitResult HitResult : HitResults)
+	
+	if (CurrentPunchTimer >= PunchCooldown) // makes sure we can’t Punch unless our cooldown is met
 	{
-		if (HitResult.GetActor() != this && !HitThisPunch.Contains(HitResult.GetActor()))
+		CurrentPunchTimer = 0;
+		
+		TArray<FHitResult> HitResults;
+		const FVector Start = GetActorLocation();
+		const FVector End = Start + GetActorForwardVector() * PunchDistance;
+		const FCollisionShape CubeShape = FCollisionShape::MakeBox(FVector(PunchDistance));
+		const bool bSweep = GetWorld()->SweepMultiByChannel(HitResults, End, End, GetActorQuat(), 
+			ECC_WorldDynamic, CubeShape);
+
+		TArray<AActor*> HitThisPunch;
+
+		for (FHitResult HitResult : HitResults)
 		{
-			HitThisPunch.Add(HitResult.GetActor());
-			AEnemy* HitEnemy = Cast<AEnemy>(HitResult.GetActor());
-			if (HitEnemy)
+			if (HitResult.GetActor() != this && !HitThisPunch.Contains(HitResult.GetActor()))
 			{
-				HitEnemy->Ragdoll();
-				FVector LaunchDirection = HitEnemy->GetActorLocation() - GetActorLocation();
-				LaunchDirection.Normalize();
-				LaunchDirection *= 3;
-				LaunchDirection += FVector::UpVector;
-				HitEnemy->GetMesh()->AddImpulse(LaunchDirection * PunchPower);
+				HitThisPunch.Add(HitResult.GetActor());
+				AEnemy* HitEnemy = Cast<AEnemy>(HitResult.GetActor());
+				if (HitEnemy)
+				{
+					HitEnemy->Ragdoll();
+					FVector LaunchDirection = HitEnemy->GetActorLocation() - GetActorLocation();
+					LaunchDirection.Normalize();
+					LaunchDirection *= 3;
+					LaunchDirection += FVector::UpVector;
+					HitEnemy->GetMesh()->AddImpulse(LaunchDirection * PunchPower);
+				}
 			}
 		}
 	}
 }
-	
-
 
 void AP6_UserInterfacesCharacter::SprintStart()
 {
-	GetCharacterMovement()->MaxWalkSpeed += SprintAmount;
+	if (!bIsSprinting)	// if we're not already sprinting then
+	{
+		if (CurrentStamina > 0)
+		{
+			GetCharacterMovement()->MaxWalkSpeed += SprintAmount;
+			bIsSprinting = true;
+			bIsStaminaRegen = false;		// stop stamina from regenerating while the player is sprinting
+		}
+	}
 }
 
 void AP6_UserInterfacesCharacter::SprintEnd()
 {
-	GetCharacterMovement()->MaxWalkSpeed -= SprintAmount;
+	if (bIsSprinting) // if we're sprinting then
+	{
+		GetCharacterMovement()->MaxWalkSpeed -= SprintAmount;
+		bIsSprinting = false;
+		
+		// set a timer (StaminaRegenHandle) to start our stamina regeneration in a couple of seconds (StaminaRefreshCooldown)
+		GetWorld()->GetTimerManager().SetTimer(StaminaRegenHandle, this, &AP6_UserInterfacesCharacter::StartStaminaRegen,StaminaRefreshCooldown);
+	}
+
 }
 
 void AP6_UserInterfacesCharacter::DealDamage(float Damage)
@@ -193,5 +214,85 @@ void AP6_UserInterfacesCharacter::DealDamage(float Damage)
 		CurrentHealth = MaxHealth;
 	}
 
+	// FMath::Clamp(value, min, max) forces a number to stay between a minimum and maximum.
+	//		therefore, it means "Make sure CurrentHealth is never less than 0 and never more than MaxHealth"
 	CurrentHealth = FMath::Clamp(CurrentHealth, 0.0f, MaxHealth);
+	
+	if (InGameUI)
+	{
+		InGameUI->UpdateValues();
+	}
+}
+
+
+void AP6_UserInterfacesCharacter::StartStaminaRegen()
+{
+	if (!bIsSprinting)
+	{
+		bIsStaminaRegen = true;
+	}
+}
+
+void AP6_UserInterfacesCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	
+	if (bIsSprinting)
+	{
+		ReduceStamina(StaminaRate * DeltaSeconds);
+	}
+	
+	if (bIsStaminaRegen)
+	{
+		ReduceStamina(-StaminaRate * DeltaSeconds * 2);		//  Increase Stamina at double rate
+	}
+	
+	if (CurrentPunchTimer <PunchCooldown)
+	{
+		CurrentPunchTimer += DeltaSeconds;
+		
+		if (InGameUI)
+		{
+			InGameUI->UpdateValues();
+		}
+	}
+}
+
+void AP6_UserInterfacesCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	
+	// we first create it, assign the player to be this class, update the values, then add it to our screen
+	if (InGameUIClass)	// Checks that the widget class exists before using it (prevents crashes if it wasn’t assigned in the editor)
+	{
+		// CreateWidget(...) builds the widget object in memory
+		// GetGameInstance() provides the context (who owns it)
+		// InGameUIClass tells Unreal which Blueprint/class to create
+		// Cast<UInGameUI> converts it to your custom C++ type
+		InGameUI = Cast<UInGameUI>(CreateWidget(GetGameInstance(), InGameUIClass));	
+		
+		InGameUI->Player = this;	// Passes a reference of the current player into the UI, so that the UI can access player data
+		InGameUI->UpdateValues();
+		InGameUI->AddToViewport();		// Adds it to the player’s viewport (screen), without this, the widget exists but is invisible
+	}
+
+}
+
+// Reduce Stamina is used both in decrease stamina and regen stamina functions
+void AP6_UserInterfacesCharacter::ReduceStamina(float Amount)
+{
+	CurrentStamina = FMath::Clamp(CurrentStamina - Amount, 0,MaxStamina);
+	
+	if (CurrentStamina == 0) {
+		SprintEnd();
+	}
+	
+	if (CurrentStamina == MaxStamina) {
+		bIsStaminaRegen = false;
+	}
+	
+	if (InGameUI) {
+		InGameUI->UpdateValues();
+	}
+
 }

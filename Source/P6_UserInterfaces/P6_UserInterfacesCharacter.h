@@ -7,6 +7,7 @@
 #include "Logging/LogMacros.h"
 #include "P6_UserInterfacesCharacter.generated.h"
 
+class UInGameUI;	// because both classes need to be aware of each other, but if we put includes in each of the header files, it will cause a circular dependency
 class USpringArmComponent;
 class UCameraComponent;
 class UInputAction;
@@ -121,6 +122,43 @@ public:
 	float MaxHealth = 100;
 	
 	void DealDamage(float Damage);
+	
+public:
+	UPROPERTY(EditAnywhere)
+	float MaxStamina = 100;
+
+	UPROPERTY(EditAnywhere)
+	float StaminaRate = 20;	// how fast stamina recharges
+
+	UPROPERTY(EditAnywhere)
+	float StaminaRefreshCooldown = 2;	// how long until stamina start recharging
+
+	UPROPERTY(EditAnywhere)
+	float PunchCooldown = 0.5;
+
+	UPROPERTY(EditAnywhere)
+	TSubclassOf<UInGameUI> InGameUIClass;
+
+	UPROPERTY(EditAnywhere)
+	UInGameUI* InGameUI;
+
+	float CurrentStamina = MaxStamina;
+	float CurrentPunchTimer = PunchCooldown;
+	
+	bool bIsSprinting = false;		// whether or not we’re sprinting
+	
+	bool bIsStaminaRegen = false;	// whether or not regenerating stamina
+	FTimerHandle StaminaRegenHandle;
+
+	
+	UFUNCTION()
+	void StartStaminaRegen();
+	
+	// functions that we will override
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void BeginPlay() override;
+	
+	void ReduceStamina(float Amount);
 
 };
 
