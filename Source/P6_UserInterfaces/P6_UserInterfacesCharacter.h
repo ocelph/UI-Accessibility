@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "HitTextUI.h"
 #include "GameFramework/Character.h"
 #include "Logging/LogMacros.h"
 #include "P6_UserInterfacesCharacter.generated.h"
@@ -34,6 +35,7 @@ class AP6_UserInterfacesCharacter : public ACharacter
 	
 protected:
 
+	/** Jump Input Action */
 	/** Jump Input Action */
 	UPROPERTY(EditAnywhere, Category="Input")
 	UInputAction* JumpAction;
@@ -160,5 +162,8 @@ public:
 	
 	void ReduceStamina(float Amount);
 
+	// store a reference to our HitTextUI Class so we can actually spawn it in
+	UPROPERTY(EditAnywhere)
+	TSubclassOf<UHitTextUI> HitTextClass;
 };
 

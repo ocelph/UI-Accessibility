@@ -2,6 +2,7 @@
 
 #include "P6_UserInterfacesCharacter.h"
 
+#include "Kismet/GameplayStatics.h"
 #include "Enemy.h"
 #include "Engine/LocalPlayer.h"
 #include "Camera/CameraComponent.h"
@@ -159,7 +160,9 @@ void AP6_UserInterfacesCharacter::Punch()
 			ECC_WorldDynamic, CubeShape);
 
 		TArray<AActor*> HitThisPunch;
-
+		
+		TArray<AActor*> HitEnemies;
+		
 		for (FHitResult HitResult : HitResults)
 		{
 			if (HitResult.GetActor() != this && !HitThisPunch.Contains(HitResult.GetActor()))
@@ -175,6 +178,27 @@ void AP6_UserInterfacesCharacter::Punch()
 					LaunchDirection += FVector::UpVector;
 					HitEnemy->GetMesh()->AddImpulse(LaunchDirection * PunchPower);
 					HitEnemy->DealDamage(PunchDamage);
+					
+					if (!HitEnemies.Contains(HitEnemy))	// check to see if we’ve already hit this enemy
+					{
+						HitEnemies.Add(HitEnemy);
+						if (HitTextClass)
+						{
+							// spawn in our Hit Text and store that as a variable
+							UHitTextUI* SpawnedHitUI = Cast<UHitTextUI>(CreateWidget(GetGameInstance(), HitTextClass));
+
+							// ProjectWorldToScreen takes a world location and changes it into a 2D location on our screen, which we set our Spawned Text’s Current Location to
+							UGameplayStatics::ProjectWorldToScreen(GetWorld()->GetFirstPlayerController(), HitEnemy->GetMesh()->GetComponentLocation(),
+							SpawnedHitUI->CurrentLocation);
+
+							//  set the HitText to be a random word from the word list and Target Location
+							SpawnedHitUI->HitText->SetText(FText::FromString(SpawnedHitUI->WordList[FMath::RandRange(0, SpawnedHitUI->WordList.Num() - 1)]));
+							
+							SpawnedHitUI->TargetLocation += SpawnedHitUI->CurrentLocation;
+							SpawnedHitUI->AddToViewport();
+						}
+					}
+
 				}
 			}
 		}
