@@ -21,4 +21,17 @@ void UInGameUI::UpdateValues()
 		MaxStaminaText->SetText( FText::FromString (FString::FromInt (Player->MaxStamina) ) );
 	}
 	
+	if (GameState)
+	{
+		PlayerScoreText->SetText(FText::AsNumber(GameState->PlayerScore));
+		EnemyScoreText->SetText(FText::AsNumber(GameState->EnemyScore));
+	}
+}
+
+
+// This will just make sure that our game state is set so we can use it when updating values.
+void UInGameUI::NativeConstruct()
+{
+	Super::NativeConstruct();
+	GameState = Cast<AP6_UserInterfacesGameState>(GetWorld()->GetGameState());
 }

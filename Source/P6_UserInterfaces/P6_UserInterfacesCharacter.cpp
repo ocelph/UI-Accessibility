@@ -14,6 +14,7 @@
 #include "InGameUI.h"
 #include "InputActionValue.h"
 #include "P6_UserInterfaces.h"
+#include "P6_UserInterfacesGameState.h"
 
 AP6_UserInterfacesCharacter::AP6_UserInterfacesCharacter()
 {
@@ -173,6 +174,7 @@ void AP6_UserInterfacesCharacter::Punch()
 					LaunchDirection *= 3;
 					LaunchDirection += FVector::UpVector;
 					HitEnemy->GetMesh()->AddImpulse(LaunchDirection * PunchPower);
+					HitEnemy->DealDamage(PunchDamage);
 				}
 			}
 		}
@@ -207,15 +209,20 @@ void AP6_UserInterfacesCharacter::SprintEnd()
 
 void AP6_UserInterfacesCharacter::DealDamage(float Damage)
 {
+	// FMath::Clamp(value, min, max) forces a number to stay between a minimum and maximum.
+	//		therefore, it means "Make sure CurrentHealth is never less than 0 and never more than MaxHealth"
 	CurrentHealth = FMath::Clamp(CurrentHealth - Damage, 0.0f, MaxHealth);	
 	
 	if (CurrentHealth <= 0)
 	{  
+		AP6_UserInterfacesGameState* GameState = Cast<AP6_UserInterfacesGameState>(GetWorld()->GetGameState());
+		if (GameState)
+		{
+			GameState->Score(false);
+		}
 		CurrentHealth = MaxHealth;
 	}
-
-	// FMath::Clamp(value, min, max) forces a number to stay between a minimum and maximum.
-	//		therefore, it means "Make sure CurrentHealth is never less than 0 and never more than MaxHealth"
+	
 	CurrentHealth = FMath::Clamp(CurrentHealth, 0.0f, MaxHealth);
 	
 	if (InGameUI)

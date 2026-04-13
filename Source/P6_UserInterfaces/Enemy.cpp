@@ -2,6 +2,8 @@
 
 
 #include "Enemy.h"
+
+#include "P6_UserInterfacesGameState.h"
 #include "ProjectileActor.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -113,6 +115,12 @@ void AEnemy::DealDamage(float Damage)
 
 	if (CurrentHealth <= 0)
 	{
+		AP6_UserInterfacesGameState* GameState = Cast<AP6_UserInterfacesGameState>(GetWorld()->GetGameState());
+		if (GameState)
+		{
+			GameState->Score(true);
+		}
+		
 		Destroy();
 	}
 }
