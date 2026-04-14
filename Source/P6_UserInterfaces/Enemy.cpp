@@ -2,7 +2,7 @@
 
 
 #include "Enemy.h"
-
+#include "EnemyTextUI.h"
 #include "P6_UserInterfacesGameState.h"
 #include "ProjectileActor.h"
 #include "Components/CapsuleComponent.h"
@@ -21,7 +21,11 @@ AEnemy::AEnemy()
 
 	BulletOffset = CreateDefaultSubobject<USceneComponent>("BulletOffset");
 	BulletOffset->SetupAttachment(RootComponent);
-
+	
+	HealthWidget = CreateDefaultSubobject<UWidgetComponent>(TEXT("HealthWidget"));
+	HealthWidget->SetupAttachment(RootComponent);
+	HealthWidget->SetRelativeLocation(FVector(0, 0, 150));
+	
 }
 
 // Called when the game starts or when spawned
@@ -30,6 +34,32 @@ void AEnemy::BeginPlay()
 	Super::BeginPlay();
 	
 	Target = GetWorld()->GetFirstPlayerController()->GetCharacter();
+	
+	
+	if (HealthWidgetClass)	// Checks that the widget class exists before using it (prevents crashes if it wasn’t assigned in the editor)
+	{
+		// Assigns which UI to display inside widget component
+		HealthWidget->SetWidgetClass(HealthWidgetClass);
+		
+		// GetUserWidgetObject(...) gets the actual UEnemyTextUI instance
+		// Cast<UEnemyTextUI> converts it to your custom C++ type
+		UEnemyTextUI* EnemyTextUI = Cast<UEnemyTextUI>(HealthWidget->GetUserWidgetObject());	
+		
+		EnemyTextUI->CurrentEnemy = this;	// Passes a reference of the current player into the UI, so that the UI can access player data
+		EnemyTextUI->UpdateValue();
+	}
+	
+	if (HealthWidget)
+	{
+		FVector EnemyLoc = GetActorLocation();
+		FVector WidgetLoc = HealthWidget->GetComponentLocation();
+
+		UE_LOG(LogTemp, Warning,
+			TEXT("Enemy: %s | Widget: %s"),
+			*EnemyLoc.ToString(),
+			*WidgetLoc.ToString());
+	}
+
 }
 
 // Called every frame
@@ -96,6 +126,10 @@ void AEnemy::Ragdoll()
 	GetCapsuleComponent()->SetCollisionProfileName("NoCollision");
 	GetWorld()->GetTimerManager().SetTimer(RagdollTimerHandle, this, &AEnemy::StopRagdoll, RagdollTime, false);
 	bIsRagdolling = true;
+	if (HealthWidget)
+	{
+		HealthWidget->SetVisibility(false);
+	}
 }
 
 void AEnemy::StopRagdoll()
@@ -107,12 +141,25 @@ void AEnemy::StopRagdoll()
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0,0, -90), FRotator(0, -90,0));
 	GetCapsuleComponent()->SetCollisionProfileName("Pawn");
 	bIsRagdolling = false;
+	if (HealthWidget)
+	{
+		HealthWidget->SetVisibility(true);
+	}
 }
 
 void AEnemy::DealDamage(float Damage)
 {
 	CurrentHealth = FMath::Clamp(CurrentHealth - Damage, 0.0f, MaxHealth);
 
+	if (HealthWidget)
+	{
+		UEnemyTextUI* EnemyTextUI = Cast<UEnemyTextUI>(HealthWidget->GetUserWidgetObject());
+		if (EnemyTextUI)
+		{
+			EnemyTextUI->UpdateValue();
+		}
+	}
+	
 	if (CurrentHealth <= 0)
 	{
 		AP6_UserInterfacesGameState* GameState = Cast<AP6_UserInterfacesGameState>(GetWorld()->GetGameState());

@@ -2,9 +2,12 @@
 
 #pragma once
 
+#include "Components/WidgetComponent.h"
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "Enemy.generated.h"
+
+class UEnemyTextUI;
 
 UCLASS()
 class P6_USERINTERFACES_API AEnemy : public ACharacter
@@ -60,4 +63,11 @@ public:
 	float ReloadTimer;
 
 	bool bIsRagdolling = false;
+	
+	// Health 3D container for the UI (not ui itself)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UWidgetComponent* HealthWidget;
+
+	UPROPERTY(EditAnywhere)
+	TSubclassOf<UEnemyTextUI> HealthWidgetClass;
 };
