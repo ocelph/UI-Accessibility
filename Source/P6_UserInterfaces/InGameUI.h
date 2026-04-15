@@ -7,7 +7,9 @@
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "P6_UserInterfacesCharacter.h"
+#include "P6_UserInterfacesGameInstance.h"
 #include "P6_UserInterfacesGameState.h"
+#include "Components/ScaleBox.h"
 #include "InGameUI.generated.h"
 
 /**
@@ -64,4 +66,17 @@ class P6_USERINTERFACES_API UInGameUI : public UUserWidget
 	
 	virtual void NativeConstruct() override;
 	
+	
+	// Scale boxes for UI scaling
+	UPROPERTY(meta = (BindWidget))
+	UScaleBox* Box1;
+	
+	UPROPERTY(meta = (BindWidget))
+	UScaleBox* Box2;
+	
+	UPROPERTY(meta = (BindWidget))
+	UScaleBox* Box3;
+	
+	UP6_UserInterfacesGameInstance* GameInstance;
+
 };

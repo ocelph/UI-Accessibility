@@ -3,6 +3,8 @@
 
 #include "InGameUI.h"
 
+#include "P6_UserInterfacesGameInstance.h"
+
 void UInGameUI::UpdateValues()
 {
 	if (Player)
@@ -34,4 +36,17 @@ void UInGameUI::NativeConstruct()
 {
 	Super::NativeConstruct();
 	GameState = Cast<AP6_UserInterfacesGameState>(GetWorld()->GetGameState());
+	
+	GameInstance = Cast<UP6_UserInterfacesGameInstance>(GetWorld()->GetGameInstance());
+	
+	if (GameInstance)
+	{
+		float ScaleFactor = GameInstance->GetUIScale();
+
+		Box1->SetUserSpecifiedScale(ScaleFactor);
+		Box2->SetUserSpecifiedScale(ScaleFactor);
+		Box3->SetUserSpecifiedScale(ScaleFactor);
+
+	}
+
 }

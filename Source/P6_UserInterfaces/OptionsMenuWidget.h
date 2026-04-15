@@ -7,6 +7,7 @@
 #include "Components/Button.h"
 #include "Components/CheckBox.h"
 #include "Components/ComboBoxString.h"
+#include "Components/ScaleBox.h"
 #include "Components/Slider.h"
 #include "Types/SlateEnums.h"
 #include "OptionsMenuWidget.generated.h"
@@ -19,7 +20,7 @@ class P6_USERINTERFACES_API UOptionsMenuWidget : public UUserWidget
 {
 	GENERATED_BODY()
 	
-	public: 
+public: 
 	// adding a back button to return to the previous menu
 		UPROPERTY(meta=(BindWidget))
 			UButton* BackButton;
@@ -59,5 +60,13 @@ class P6_USERINTERFACES_API UOptionsMenuWidget : public UUserWidget
 	
 	void UpdateColourDeficiency(); // a function to do the colour correction
 	
-
+// UI scaling options
+	UPROPERTY(meta=(BindWidget))
+		USlider* UIScaleSlider;
+	
+	UPROPERTY(meta=(BindWidget))
+		UScaleBox* UIScaleBox;
+	
+	UFUNCTION()
+		void ScaleUI(float Scale);
 };

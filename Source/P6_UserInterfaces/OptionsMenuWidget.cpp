@@ -3,6 +3,7 @@
 
 #include "OptionsMenuWidget.h"
 
+#include "P6_UserInterfacesGameInstance.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
 
 // NativeConstruct() is called when a UUserWidget is fully constructed and added to the UI hierarchy
@@ -40,6 +41,12 @@ void UOptionsMenuWidget::NativeConstruct()
 		ColourDeficiencyType->SetSelectedIndex(0);
 
 		ColourDeficiencyType->OnSelectionChanged.AddDynamic(this, &UOptionsMenuWidget::DeficiencyTypeUpdate);
+	}
+	
+	// bind the OnValuehanged function
+	if (UIScaleSlider)
+	{
+		UIScaleSlider->OnValueChanged.AddDynamic(this,&UOptionsMenuWidget::ScaleUI);
 	}
 
 }
@@ -100,6 +107,24 @@ void UOptionsMenuWidget::UpdateColourDeficiency()
 		// call the WidgetBlueprintLibrary to call the function to set the Colour Deficiency type, severity, and correction toggle
 		UWidgetBlueprintLibrary::SetColorVisionDeficiencyType(VisionDeficiency, ColourDeficiencySeverity, bCorrectionIsOn, true);
 
+		
 	}
 	
+}
+
+void UOptionsMenuWidget::ScaleUI(float Scale)
+{
+	// when we move the slider up and down, the scale box that the options menu is in will adjust accordingly 
+	if (UIScaleBox)
+	{
+		UIScaleBox->SetUserSpecifiedScale(Scale);
+	}
+	
+	// check if we’re using our custom GameInstance, and set the value of the UI scale if we are
+	UP6_UserInterfacesGameInstance* GameInstance = Cast<UP6_UserInterfacesGameInstance>(GetWorld()->GetGameInstance());
+	if (GameInstance)
+	{
+		GameInstance->SetUIScale(UIScaleSlider->GetValue());
+	}
+
 }
