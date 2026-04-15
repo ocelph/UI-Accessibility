@@ -18,6 +18,8 @@ public:
 	
 	/** Constructor */
 	AP6_UserInterfacesGameMode();
+	
+	virtual void BeginPlay() override;
 };
 
 
